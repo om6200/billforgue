@@ -59,6 +59,11 @@
     <artifactId>flyway-database-postgresql</artifactId>
 </dependency>
 
+<dependency>
+    <groupId>org.springframework.security</groupId>
+    <artifactId>spring-security-crypto</artifactId>
+</dependency>
+
 <!-- Request validation (@NotBlank, @Email, @Valid) -->
 <dependency>
     <groupId>org.springframework.boot</groupId>
