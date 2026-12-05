@@ -8,13 +8,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.omp.billforgue.Common.ConflictException;
 import com.omp.billforgue.Common.InvalidCredentialsException;
+import com.omp.billforgue.Dto.AccessToken;
+import com.omp.billforgue.Dto.RegisterTenantRequest;
+import com.omp.billforgue.Dto.RegisterTenantResponse;
+import com.omp.billforgue.Dto.TokenResponse;
 import com.omp.billforgue.Entity.Role;
 import com.omp.billforgue.Entity.Tenant;
 import com.omp.billforgue.Entity.TenantStatus;
 import com.omp.billforgue.Entity.User;
-import com.omp.billforgue.Dto.RegisterTenantRequest;
-import com.omp.billforgue.Dto.RegisterTenantResponse;
-import com.omp.billforgue.Dto.TokenResponse;
 import com.omp.billforgue.Repository.TenantRepository;
 import com.omp.billforgue.Repository.UserRepository;
 
@@ -25,15 +26,18 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     public AuthService(TenantRepository tenantRepository,
                        UserRepository userRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtService jwtService) {
+                       JwtService jwtService,
+                       RefreshTokenService refreshTokenService) {
         this.tenantRepository = tenantRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     @Transactional
@@ -60,7 +64,7 @@ public class AuthService {
         return RegisterTenantResponse.from(tenant, admin);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public TokenResponse login(String email, String password) {
         User user = userRepository.findByEmail(normalizeEmail(email))
                 .orElseThrow(InvalidCredentialsException::new);
@@ -71,7 +75,14 @@ public class AuthService {
             throw new InvalidCredentialsException();
         }
 
-        return jwtService.createAccessToken(user);
+        String refreshToken = refreshTokenService.create(user);
+        AccessToken accessToken = jwtService.createAccessToken(user);
+
+        return new TokenResponse(
+                accessToken.value(),
+                refreshToken,
+                "Bearer",
+                accessToken.expiresInSeconds());
     }
 
     private String normalizeEmail(String email) {

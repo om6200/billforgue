@@ -11,7 +11,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.stereotype.Service;
 
-import com.omp.billforgue.Dto.TokenResponse;
+import com.omp.billforgue.Dto.AccessToken;
 import com.omp.billforgue.Entity.User;
 
 @Service
@@ -27,7 +27,7 @@ public class JwtService {
         this.accessTtlMinutes = accessTtlMinutes;
     }
 
-    public TokenResponse createAccessToken(User user) {
+    public AccessToken createAccessToken(User user) {
         Instant issuedAt = Instant.now();
         Instant expiresAt = issuedAt.plus(accessTtlMinutes, ChronoUnit.MINUTES);
 
@@ -43,6 +43,6 @@ public class JwtService {
         String token = jwtEncoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
 
-        return new TokenResponse(token, "Bearer", ChronoUnit.SECONDS.between(issuedAt, expiresAt));
+        return new AccessToken(token, ChronoUnit.SECONDS.between(issuedAt, expiresAt));
     }
 }

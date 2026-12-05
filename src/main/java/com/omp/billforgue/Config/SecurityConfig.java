@@ -27,6 +27,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.access.AccessDeniedHandler;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
@@ -52,12 +53,16 @@ public class SecurityConfig {
                 writeError(objectMapper, request, response, 403, "FORBIDDEN", "Access denied");
 
         http.csrf(csrf -> csrf.disable())
+                .addFilterAfter(new TenantContextFilter(objectMapper),
+                        BearerTokenAuthenticationFilter.class)
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
                                 "/api/v1/auth/register-tenant",
                                 "/api/v1/auth/login",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/logout",
                                 "/actuator/health"
                         )
                         .permitAll()
