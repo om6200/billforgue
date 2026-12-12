@@ -20,10 +20,13 @@ import com.omp.billforgue.Dto.PlanRequest;
 import com.omp.billforgue.Dto.PlanResponse;
 import com.omp.billforgue.Service.PlanService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1/plans")
+@Tag(name = "Plans", description = "Tenant-scoped plan management")
 public class PlanController {
 
     private final PlanService planService;
@@ -34,6 +37,7 @@ public class PlanController {
 
     @PostMapping
     @PreAuthorize("hasRole('TENANT_ADMIN')")
+    @Operation(summary = "Create a plan")
     public ResponseEntity<PlanResponse> create(@Valid @RequestBody PlanRequest request) {
         PlanResponse plan = planService.create(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(plan);
@@ -41,6 +45,7 @@ public class PlanController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('TENANT_ADMIN', 'TENANT_USER')")
+    @Operation(summary = "List plans")
     public Page<PlanResponse> findAll(
             @RequestParam(required = false) Boolean active,
             @PageableDefault(size = 20) Pageable pageable) {
@@ -49,12 +54,14 @@ public class PlanController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('TENANT_ADMIN', 'TENANT_USER')")
+    @Operation(summary = "Get a plan")
     public PlanResponse findById(@PathVariable Long id) {
         return planService.findById(id);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('TENANT_ADMIN')")
+    @Operation(summary = "Update a plan")
     public PlanResponse update(
             @PathVariable Long id,
             @Valid @RequestBody PlanRequest request) {
@@ -63,6 +70,7 @@ public class PlanController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('TENANT_ADMIN')")
+    @Operation(summary = "Soft-delete a plan")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         planService.delete(id);
         return ResponseEntity.noContent().build();
