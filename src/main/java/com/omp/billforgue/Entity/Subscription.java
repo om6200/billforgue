@@ -98,6 +98,19 @@ public class Subscription extends BaseEntity {
         this.nextPlanId = nextPlanId;
     }
 
+    public void changePlan(Plan plan) {
+        this.plan = plan;
+    }
+
+    public void clearNextPlan() {
+        nextPlanId = null;
+    }
+
+    public void updatePeriod(Instant periodStart, Instant periodEnd) {
+        currentPeriodStart = periodStart;
+        currentPeriodEnd = periodEnd;
+    }
+
     public Long getId() {
         return id;
     }

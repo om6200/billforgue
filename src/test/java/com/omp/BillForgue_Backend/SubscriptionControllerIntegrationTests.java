@@ -67,15 +67,17 @@ class SubscriptionControllerIntegrationTests {
 
     @BeforeEach
     void setUp() {
-        acmeAdmin = createUser();
-        globexAdmin = createUser();
+        Tenant acmeTenant = createTenant();
+        Tenant globexTenant = createTenant();
+        acmeAdmin = createUser(acmeTenant, Role.TENANT_ADMIN);
+        globexAdmin = createUser(globexTenant, Role.TENANT_ADMIN);
         customer = customerRepository.saveAndFlush(new Customer(
-                acmeAdmin.tenant().getId(),
+                acmeTenant.getId(),
                 "Acme Customer",
                 uniqueEmail(),
                 null));
         trialPlan = planRepository.saveAndFlush(new Plan(
-                acmeAdmin.tenant().getId(),
+                acmeTenant.getId(),
                 "Trial Plan",
                 "TRIAL-" + UUID.randomUUID(),
                 BillingInterval.MONTHLY,
@@ -334,10 +336,6 @@ class SubscriptionControllerIntegrationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"newPlanId\": " + nextPlan.getId() + "}"))
                 .andExpect(status().isConflict());
-    }
-
-    private TestUser createUser() {
-        return createUser(createTenant(), Role.TENANT_ADMIN);
     }
 
     private TestUser createUser(Tenant tenant, Role role) {

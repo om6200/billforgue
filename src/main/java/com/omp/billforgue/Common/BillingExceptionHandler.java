@@ -5,6 +5,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -28,6 +29,20 @@ public class BillingExceptionHandler {
         return conflict("The resource was changed by another request", request);
     }
 
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ApiError> handleMissingRequestHeader(
+            MissingRequestHeaderException exception,
+            HttpServletRequest request) {
+        return badRequest("Missing header: " + exception.getHeaderName(), request);
+    }
+
+    @ExceptionHandler(UsageValidationException.class)
+    public ResponseEntity<ApiError> handleUsageValidation(
+            UsageValidationException exception,
+            HttpServletRequest request) {
+        return badRequest(exception.getMessage(), request);
+    }
+
     private ResponseEntity<ApiError> conflict(String message, HttpServletRequest request) {
         ApiError body = ApiError.of(
                 HttpStatus.CONFLICT.value(),
@@ -35,5 +50,14 @@ public class BillingExceptionHandler {
                 message,
                 request.getRequestURI());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    private ResponseEntity<ApiError> badRequest(String message, HttpServletRequest request) {
+        ApiError body = ApiError.of(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.name(),
+                message,
+                request.getRequestURI());
+        return ResponseEntity.badRequest().body(body);
     }
 }
