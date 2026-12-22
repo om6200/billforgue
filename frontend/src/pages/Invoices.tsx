@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth'
 import { api, Badge, btn, btn2, day, errMsg, Field, input, Modal, money, PageHeader, Status, Table, td, useAction, useList, type Row } from '../ui'
 
@@ -25,11 +25,17 @@ function Generate({ onClose, onDone }: { onClose: () => void; onDone: () => void
 function Detail({ id, admin, onClose, onChanged }: { id: number; admin: boolean; onClose: () => void; onChanged: () => void }) {
   const [inv, setInv] = useState<Row | null>(null)
   const [loadError, setLoadError] = useState('')
+  const [explanation, setExplanation] = useState('')
   const { busy, error, run } = useAction()
-  const load = () => api.get(`/invoices/${id}`).then((r) => setInv(r.data)).catch((e) => setLoadError(errMsg(e)))
-  useEffect(() => { load() }, [id])
+  const load = useCallback(
+    () => api.get(`/invoices/${id}`).then((r) => setInv(r.data)).catch((e) => setLoadError(errMsg(e))),
+    [id],
+  )
+  useEffect(() => { load() }, [load])
   const pay = (simulate: 'SUCCESS' | 'FAILURE') =>
     run(() => api.post(`/invoices/${id}/pay`, { simulate }), () => { load(); onChanged() })
+  const explain = () =>
+    run(async () => { const r = await api.post(`/invoices/${id}/explain`); setExplanation(r.data.explanation) }, () => {})
 
   return (
     <Modal title={inv ? `Invoice ${inv.number}` : 'Invoice'} onClose={onClose}>
@@ -56,6 +62,10 @@ function Detail({ id, admin, onClose, onChanged }: { id: number; admin: boolean;
             <div className="flex justify-between font-semibold"><span>Total</span><span>{money(inv.total, inv.currency)}</span></div>
           </div>
           {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+          <button className={`${btn2} mb-3`} disabled={busy} onClick={explain}>
+            {busy ? 'Generating explanation...' : 'Explain this invoice'}
+          </button>
+          {explanation && <p className="mb-3 rounded bg-slate-50 p-3 text-sm text-slate-700">{explanation}</p>}
           {admin && inv.status !== 'PAID' && (
             <div className="flex gap-2">
               <button className={btn} disabled={busy} onClick={() => pay('SUCCESS')}>Pay now (success)</button>
@@ -99,7 +109,7 @@ export default function Invoices() {
         ))}
       </Table>
       {generating && <Generate onClose={() => setGenerating(false)} onDone={() => { setGenerating(false); reload() }} />}
-      {openId !== null && <Detail id={openId} admin={admin} onClose={() => setOpenId(null)} onChanged={reload} />}
+      {openId !== null && <Detail key={openId} id={openId} admin={admin} onClose={() => setOpenId(null)} onChanged={reload} />}
     </>
   )
 }

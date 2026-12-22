@@ -1,5 +1,7 @@
 package com.omp.billforgue.Common;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,25 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class BillingExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(BillingExceptionHandler.class);
+
+    @ExceptionHandler(AiNotConfiguredException.class)
+    public ResponseEntity<ApiError> handleAiNotConfigured(
+            AiNotConfiguredException exception,
+            HttpServletRequest request) {
+        return serviceUnavailable(exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(AiUnavailableException.class)
+    public ResponseEntity<ApiError> handleAiUnavailable(
+            AiUnavailableException exception,
+            HttpServletRequest request) {
+        Throwable cause = exception.getCause();
+        log.warn("AI call failed: {}",
+                cause == null ? exception.getMessage() : cause.getClass().getSimpleName());
+        return serviceUnavailable(exception.getMessage(), request);
+    }
 
     @ExceptionHandler(IllegalStateTransitionException.class)
     public ResponseEntity<ApiError> handleIllegalStateTransition(
@@ -59,5 +80,14 @@ public class BillingExceptionHandler {
                 message,
                 request.getRequestURI());
         return ResponseEntity.badRequest().body(body);
+    }
+
+    private ResponseEntity<ApiError> serviceUnavailable(String message, HttpServletRequest request) {
+        ApiError body = ApiError.of(
+                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                HttpStatus.SERVICE_UNAVAILABLE.name(),
+                message,
+                request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
     }
 }
