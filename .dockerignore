@@ -1,0 +1,4 @@
+# Leave build and editor files out of the backend Docker context.
+target
+.git
+.vscode

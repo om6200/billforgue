@@ -1,0 +1,45 @@
+# Run PostgreSQL, Spring Boot, and the React frontend together.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: billforge
+      POSTGRES_USER: billforge
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-billforge}
+    volumes:
+      - billforge-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U billforge -d billforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    # The Spring project is in the repository root.
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/billforge
+      SPRING_DATASOURCE_USERNAME: billforge
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-billforge}
+      APP_JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string-of-at-least-32-chars}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+# This named volume keeps PostgreSQL data between normal Docker restarts.
+volumes:
+  billforge-db:
